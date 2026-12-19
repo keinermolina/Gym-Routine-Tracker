@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Fit Routine"
+description = "Aplicación web en español para organizar rutinas de gimnasio, registrar entrenamientos y consultar el progreso personal."
+version = "1.0.0"
+id = "artifacts/fit-routine"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25022
+
+[services.development]
+run = "pnpm --filter @workspace/fit-routine run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fit-routine", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/fit-routine/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25022"
+BASE_PATH = "/"
