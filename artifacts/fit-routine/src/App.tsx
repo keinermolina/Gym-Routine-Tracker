@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
-import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, Check, Clock3, Dumbbell, Edit3, Flame, LayoutDashboard, Plus, Save, Trash2, Trophy, X } from 'lucide-react';
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, CalendarDays, Check, Clock3, Dumbbell, Edit3, Flame, LayoutDashboard, Minus, Plus, Save, Trash2, Trophy, X } from 'lucide-react';
 import NotFound from '@/pages/not-found';
 
 type Exercise = { id: string; nombre: string; series: number; repeticiones: number; peso: number };
 type Routine = { id: string; nombre: string; dias: string[]; ejercicios: Exercise[] };
 type SessionExercise = { ejercicioId: string; series: number; repeticiones: number; peso: number };
 type Session = { id: string; rutinaId: string; fecha: string; duracion: number; notas: string; ejercicios: SessionExercise[] };
-type Store = { rutinas: Routine[]; sesiones: Session[]; activa: string };
+type Store = { rutinas: Routine[]; sesiones: Session[]; activa: string; metaSemanal?: number };
 type ActiveSession = { rutinaId: string; startedAt: number; registros: SessionExercise[]; notas: string };
 
 const STORAGE_KEY = 'fit-routine-v1';
@@ -62,6 +62,7 @@ function App() {
   useEffect(() => { if (active) localStorage.setItem(ACTIVE_KEY, JSON.stringify(active)); else localStorage.removeItem(ACTIVE_KEY); }, [active]);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 2600); return () => window.clearTimeout(timer); }, [toast]);
   const routine = store.rutinas.find(r => r.id === store.activa) ?? store.rutinas[0];
+  const weeklyGoal = store.metaSemanal ?? 4;
   const sessionsSorted = useMemo(() => [...store.sesiones].sort((a, b) => +new Date(b.fecha) - +new Date(a.fecha)), [store.sesiones]);
   const startRoutine = (r: Routine) => {
     if (active && !window.confirm('Tienes una sesión en curso. ¿Quieres descartarla y empezar esta rutina?')) return;
@@ -115,7 +116,7 @@ function App() {
         <div className="user-chip"><span className="user-avatar">TÚ</span><span>Mi entrenamiento</span></div>
       </header>
       <Switch>
-        <Route path="/"><Dashboard store={store} routine={routine} active={active} sessions={sessionsSorted} onStart={startRoutine} onOpenSession={() => setModal('session')} /></Route>
+        <Route path="/"><Dashboard store={store} routine={routine} active={active} sessions={sessionsSorted} weeklyGoal={weeklyGoal} onWeeklyGoalChange={goal => setStore(s => ({ ...s, metaSemanal: goal }))} onStart={startRoutine} onOpenSession={() => setModal('session')} /></Route>
         <Route path="/rutinas"><RoutinesPage routines={store.rutinas} activeId={store.activa} onNew={() => { setEditRoutine(null); setModal('routine'); }} onEdit={r => { setEditRoutine(r); setModal('routine'); }} onDelete={deleteRoutine} onActivate={id => { setStore(s => ({ ...s, activa: id })); setToast('Rutina activa actualizada.'); }} onStart={startRoutine} /></Route>
         <Route path="/progreso"><ProgressPage sessions={sessionsSorted} routines={store.rutinas} onEdit={s => { setEditSession(s); setModal('edit-session'); }} onDelete={deleteSession} /></Route>
         <Route component={NotFound} />
@@ -129,7 +130,7 @@ function App() {
   </div>;
 }
 
-function Dashboard({ store, routine, active, sessions, onStart, onOpenSession }: { store: Store; routine?: Routine; active: ActiveSession | null; sessions: Session[]; onStart: (r: Routine) => void; onOpenSession: () => void }) {
+function Dashboard({ store, routine, active, sessions, weeklyGoal, onWeeklyGoalChange, onStart, onOpenSession }: { store: Store; routine?: Routine; active: ActiveSession | null; sessions: Session[]; weeklyGoal: number; onWeeklyGoalChange: (goal: number) => void; onStart: (r: Routine) => void; onOpenSession: () => void }) {
   const thisWeek = sessions.filter(s => { const d = new Date(s.fecha); const monday = new Date(); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-dayIndex(monday)); const nextMonday = new Date(monday); nextMonday.setDate(monday.getDate()+7); return d >= monday && d < nextMonday; });
   const duration = sessions.slice(0, 10).reduce((sum, s) => sum + s.duracion, 0);
   const titleDate = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(new Date());
@@ -146,7 +147,19 @@ function Dashboard({ store, routine, active, sessions, onStart, onOpenSession }:
       <div className="hero-actions">{routine && <button className="button button-primary" onClick={() => onStart(routine)}><Dumbbell size={16}/>{active ? 'Empezar otra sesión' : 'Empezar sesión'}</button>}<Link className="button button-ghost" href="/rutinas">Ver rutinas <ArrowRight size={15}/></Link></div>
     </section>
     <section className="stats-row">
-      <div className="stat-card"><div className="stat-label">Sesiones esta semana</div><div className="stat-value">{thisWeek.length}<span style={{fontSize:13,color:'#a0a7a0'}}> / 4</span></div><div className="stat-note">El ritmo lo marcas tú</div></div>
+      <div className="stat-card goal-card">
+        <div className="stat-label">Meta semanal</div>
+        <div className="goal-summary">
+          <div className="stat-value">{thisWeek.length}<span style={{fontSize:13,color:'#a0a7a0'}}> / {weeklyGoal}</span></div>
+          <div className="goal-controls" aria-label="Ajustar meta semanal">
+            <button className="goal-adjust" type="button" aria-label="Reducir meta semanal" title="Reducir meta" disabled={weeklyGoal <= 1} onClick={() => onWeeklyGoalChange(Math.max(1, weeklyGoal - 1))}><Minus size={13}/></button>
+            <span>{weeklyGoal} {weeklyGoal === 1 ? 'sesión' : 'sesiones'}</span>
+            <button className="goal-adjust" type="button" aria-label="Aumentar meta semanal" title="Aumentar meta" disabled={weeklyGoal >= 14} onClick={() => onWeeklyGoalChange(Math.min(14, weeklyGoal + 1))}><Plus size={13}/></button>
+          </div>
+        </div>
+        <div className="goal-track" role="progressbar" aria-label="Avance de la meta semanal" aria-valuemin={0} aria-valuemax={weeklyGoal} aria-valuenow={Math.min(thisWeek.length, weeklyGoal)}><span style={{width:`${Math.min(100, thisWeek.length / weeklyGoal * 100)}%`}}/></div>
+        <div className="stat-note">{thisWeek.length >= weeklyGoal ? 'Meta cumplida. ¡Buen trabajo!' : `Te ${weeklyGoal - thisWeek.length === 1 ? 'falta' : 'faltan'} ${weeklyGoal - thisWeek.length} ${weeklyGoal - thisWeek.length === 1 ? 'sesión' : 'sesiones'} para cumplirla`}</div>
+      </div>
       <div className="stat-card"><div className="stat-label">Tiempo entrenado</div><div className="stat-value">{duration}<span style={{fontSize:13}}> min</span></div><div className="stat-note">En tus últimas 10 sesiones</div></div>
       <div className="stat-card"><div className="stat-label">Rutinas preparadas</div><div className="stat-value">{store.rutinas.length}</div><div className="stat-note">Listas para tu próxima sesión</div></div>
     </section>

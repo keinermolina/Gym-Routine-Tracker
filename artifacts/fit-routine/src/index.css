@@ -129,6 +129,13 @@
 .stat-label { color:#818a87; font-size:11px; font-weight:600; }
 .stat-value { font:700 25px Outfit,sans-serif; margin-top:8px; letter-spacing:-.5px; }
 .stat-note { font-size:11px; color:#a0a7a0; margin-top:3px; }
+.goal-summary { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.goal-controls { display:flex; align-items:center; gap:6px; color:#77843e; font-size:10px; font-weight:700; white-space:nowrap; }
+.goal-adjust { width:25px; height:25px; border:1px solid #e3e8ce; border-radius:8px; display:grid; place-items:center; color:#657438; background:#f4f6e9; cursor:pointer; transition:background .18s,transform .18s; }
+.goal-adjust:hover:not(:disabled) { background:#e9efce; transform:translateY(-1px); }
+.goal-adjust:disabled { opacity:.42; cursor:not-allowed; }
+.goal-track { height:6px; margin-top:9px; overflow:hidden; border-radius:99px; background:#eae8dd; }
+.goal-track span { display:block; height:100%; border-radius:inherit; background:#c5e943; transition:width .3s ease; }
 .exercise-row { display:flex; align-items:center; padding:12px 0; border-top:1px solid #eee9df; gap:12px; }
 .exercise-number { width:29px; height:29px; border-radius:9px; background:#edf0dc; color:#7b8940; display:grid; place-items:center; font:700 12px Outfit,sans-serif; }
 .exercise-name { flex:1; font-weight:700; font-size:13px; }
